@@ -62,7 +62,10 @@ export default function AICopilot() {
         assistantContent += chunk;
         setMessages(prev => {
           const newMessages = [...prev];
-          newMessages[newMessages.length - 1].content = assistantContent;
+          newMessages[newMessages.length - 1] = {
+            ...newMessages[newMessages.length - 1],
+            content: assistantContent
+          };
           return newMessages;
         });
       }
