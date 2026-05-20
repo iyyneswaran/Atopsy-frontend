@@ -34,7 +34,9 @@ export async function askCopilot(query: string, context?: string) {
     return response.text;
   } catch (error) {
     console.error("Gemini API Error:", error);
-    throw new Error("Failed to communicate with AI Copilot. Please check your connection or API key.");
+    throw new Error(
+      "Failed to communicate with AI Copilot. Please check your connection or API key.",
+    );
   }
 }
 

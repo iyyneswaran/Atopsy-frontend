@@ -1,15 +1,15 @@
-import React from 'react';
-import { 
-  Home, 
-  Briefcase, 
-  Upload, 
-  Cpu, 
-  Clock, 
-  FileText, 
-  BarChart3, 
-  Settings, 
-  Shield 
-} from 'lucide-react';
+import React from "react";
+import {
+  Home,
+  Briefcase,
+  Upload,
+  Cpu,
+  Clock,
+  FileText,
+  BarChart3,
+  Settings,
+  Shield,
+} from "lucide-react";
 
 interface SidebarProps {
   activeTab: string;
@@ -18,14 +18,14 @@ interface SidebarProps {
 
 export default function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
   const menuItems = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'cases', label: 'Cases', icon: Briefcase },
-    { id: 'upload', label: 'Upload Evidence', icon: Upload },
-    { id: 'copilot', label: 'AI Copilot', icon: Cpu },
-    { id: 'timeline', label: 'Timeline', icon: Clock },
-    { id: 'reports', label: 'Reports', icon: FileText },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: "home", label: "Home", icon: Home },
+    { id: "cases", label: "Cases", icon: Briefcase },
+    { id: "upload", label: "Upload Evidence", icon: Upload },
+    { id: "copilot", label: "AI Copilot", icon: Cpu },
+    { id: "timeline", label: "Timeline", icon: Clock },
+    { id: "reports", label: "Reports", icon: FileText },
+    { id: "analytics", label: "Analytics", icon: BarChart3 },
+    { id: "settings", label: "Settings", icon: Settings },
   ];
 
   return (
@@ -44,7 +44,7 @@ export default function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
             <div
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`sidebar-item ${activeTab === item.id ? 'active' : ''}`}
+              className={`sidebar-item ${activeTab === item.id ? "active" : ""}`}
             >
               <Icon size={20} />
               <span>{item.label}</span>
@@ -57,7 +57,9 @@ export default function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
         <div className="bg-white/5 rounded-xl p-4 border border-white/10">
           <div className="flex items-center gap-2 mb-2">
             <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">System Status</span>
+            <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+              System Status
+            </span>
           </div>
           <p className="text-sm text-gray-300">All modules operational</p>
         </div>

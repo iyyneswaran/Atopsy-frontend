@@ -1,202 +1,179 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Send, 
-  Sparkles, 
-  BrainCircuit, 
-  Paperclip, 
-  Bot, 
-  User, 
-  ChevronRight,
-  ShieldCheck,
-  Search,
-  RefreshCw
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { streamCopilot } from '../services/geminiService';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Send, Terminal, Loader2, Maximize2, Minimize2, Cpu, FileText } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import { aiService } from '../services/ai.service';
+import { useAppStore } from '../store/appStore';
 
 interface Message {
+  id: string;
   role: 'user' | 'assistant';
   content: string;
+  citations?: string[];
 }
 
-export default function AICopilot() {
-  const [input, setInput] = useState('');
+export const AICopilot: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([
-    { 
-      role: 'assistant', 
-      content: "Hello Investigator. I am AIVENTRA Copilot. I have access to current case files and evidence databases. How can I assist with your investigation today?" 
+    {
+      id: '1',
+      role: 'assistant',
+      content: "Atopsy Intelligence Copilot initialized. I have loaded all forensic evidence and metadata for the current case. How can I assist your investigation?"
     }
   ]);
-  const [isLoading, setIsLoading] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const suggestedQueries = [
-    "Identify timeline gaps for Case CAS-2024-88A",
-    "Cross-reference CCTV logs with GPS pings",
-    "Summarize toxicological findings for the victim",
-    "Check for anomalies in mobile metadata"
-  ];
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
+    scrollToBottom();
+  }, [messages, isTyping]);
 
-  const handleSend = async (text: string = input) => {
-    if (!text.trim() || isLoading) return;
+  const { activeInvestigation, processingStatus } = useAppStore();
 
-    const userMessage: Message = { role: 'user', content: text };
-    setMessages(prev => [...prev, userMessage]);
+  const handleSend = async () => {
+    if (!input.trim()) return;
+    
+    const userMsg: Message = { id: Date.now().toString(), role: 'user', content: input };
+    setMessages(prev => [...prev, userMsg]);
     setInput('');
-    setIsLoading(true);
+    setIsTyping(true);
 
     try {
-      let assistantContent = '';
-      const stream = streamCopilot(text);
-      
-      setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+      const history = messages.filter(m => m.id !== '1').map(m => ({ role: m.role, content: m.content }));
+      const response = await aiService.copilotChat({
+        case_id: activeInvestigation?.id || 'default',
+        query: input,
+        history: history
+      });
 
-      for await (const chunk of stream) {
-        assistantContent += chunk;
-        setMessages(prev => {
-          const newMessages = [...prev];
-          newMessages[newMessages.length - 1] = {
-            ...newMessages[newMessages.length - 1],
-            content: assistantContent
-          };
-          return newMessages;
-        });
-      }
-    } catch (error) {
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: "Error: I'm having trouble connecting to the forensic analysis nodes. Please verify your system configuration." 
+      const aiResponse: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: response.success ? response.answer : response.error || 'Failed to communicate with reasoning engine.',
+        citations: response.success ? response.cited_evidence : []
+      };
+      setMessages(prev => [...prev, aiResponse]);
+    } catch (error: any) {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: `Error: ${error.message}`
       }]);
     } finally {
-      setIsLoading(false);
+      setIsTyping(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)] max-w-5xl mx-auto border border-white/5 rounded-2xl bg-navy/50 overflow-hidden">
-      {/* Copilot Header */}
-      <div className="px-6 py-4 border-b border-white/5 bg-white/5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="bg-neon-blue/20 p-2 rounded-lg">
-            <BrainCircuit className="text-neon-blue w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="font-bold text-lg">AI Forensic Copilot</h3>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Neural Engine v3.1 | Online</span>
-            </div>
-          </div>
+    <motion.div 
+      initial={false}
+      animate={{ 
+        height: isExpanded ? 'calc(100vh - 100px)' : '450px',
+        width: isExpanded ? '800px' : '400px'
+      }}
+      className="glass-panel flex flex-col fixed bottom-6 right-6 shadow-2xl shadow-cyan-900/20 z-50 border border-cyan-900/50"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between p-3 border-b border-slate-700/50 bg-slate-900/80">
+        <div className="flex items-center gap-2 text-cyan-400">
+          <Cpu className="w-5 h-5 animate-pulse" />
+          <span className="font-mono text-sm tracking-wider font-semibold">ATOPSY COPILOT // RAG LINKED</span>
         </div>
-        <div className="flex gap-2">
-          <button className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400">
-            <RefreshCw size={18} />
-          </button>
-          <button className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400">
-            <Search size={18} />
-          </button>
-        </div>
+        <button 
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="text-slate-400 hover:text-cyan-400 transition-colors"
+        >
+          {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+        </button>
       </div>
 
-      {/* Messages Area */}
-      <div 
-        ref={scrollRef}
-        className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-hide"
-      >
-        {messages.map((msg, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
-            <div className={`flex gap-4 max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-1 ${
-                msg.role === 'user' ? 'bg-white/10 border border-white/10' : 'bg-neon-blue/20 border border-neon-blue/30'
+      {/* Global Processing Status Indicator */}
+      {processingStatus?.isActive && (
+        <div className="bg-cyan-900/40 border-b border-cyan-800/50 px-3 py-2 flex items-center justify-between text-xs font-mono">
+          <div className="flex items-center gap-2 text-cyan-300">
+            <Loader2 className="w-3 h-3 animate-spin" />
+            <span>{processingStatus.stage}: {processingStatus.message}</span>
+          </div>
+          <span className="text-cyan-400 font-bold">{processingStatus.progress}%</span>
+        </div>
+      )}
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 font-sans text-sm custom-scrollbar">
+        <AnimatePresence>
+          {messages.map((msg) => (
+            <motion.div
+              key={msg.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+            >
+              <div className={`max-w-[85%] rounded-lg p-3 ${
+                msg.role === 'user' 
+                  ? 'bg-cyan-600/20 border border-cyan-500/30 text-cyan-50' 
+                  : 'bg-slate-800/60 border border-slate-700 text-slate-300'
               }`}>
-                {msg.role === 'user' ? <User size={16} /> : <Bot size={16} className="text-neon-blue" />}
+                {msg.role === 'assistant' ? (
+                  <div className="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-pre:bg-slate-900/50">
+                    <ReactMarkdown>{msg.content}</ReactMarkdown>
+                  </div>
+                ) : (
+                  msg.content
+                )}
+                
+                {msg.citations && (
+                  <div className="mt-3 flex flex-wrap gap-2 pt-2 border-t border-slate-700/50">
+                    {msg.citations.map((cite, idx) => (
+                      <span key={idx} className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-amber-400/80 bg-amber-400/10 px-2 py-1 rounded border border-amber-400/20">
+                        <FileText className="w-3 h-3" /> {cite}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className={`glass-card !bg-opacity-20 !px-4 !py-3 ${
-                msg.role === 'user' ? '!bg-white/5 border border-white/5' : 'bg-neon-blue/5 border border-neon-blue/10 shadow-[0_0_20px_rgba(14,165,233,0.05)]'
-              }`}>
-                <div className="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-pre:bg-navy prose-code:text-neon-blue">
-                   <ReactMarkdown>{msg.content}</ReactMarkdown>
-                </div>
-              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        
+        {isTyping && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-start">
+            <div className="bg-slate-800/60 border border-slate-700 rounded-lg p-3 text-cyan-400 flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span className="font-mono text-xs">Querying knowledge graph...</span>
             </div>
           </motion.div>
-        ))}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="flex gap-4 max-w-[85%]">
-              <div className="w-8 h-8 rounded-lg bg-neon-blue/20 border border-neon-blue/30 flex items-center justify-center shrink-0">
-                <Bot size={16} className="text-neon-blue" />
-              </div>
-              <div className="glass-card !bg-opacity-20 !px-4 !py-3 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-neon-blue animate-bounce [animation-delay:-0.3s]" />
-                <div className="w-1.5 h-1.5 rounded-full bg-neon-blue animate-bounce [animation-delay:-0.15s]" />
-                <div className="w-1.5 h-1.5 rounded-full bg-neon-blue animate-bounce" />
-              </div>
-            </div>
-          </div>
         )}
+        <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Area */}
-      <div className="p-6 border-t border-white/5 space-y-4">
-        {/* Suggested Queries */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2">
-          {suggestedQueries.map((query, i) => (
-            <button
-              key={i}
-              onClick={() => handleSend(query)}
-              className="whitespace-nowrap px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs text-gray-400 hover:text-white transition-all flex items-center gap-2 cursor-pointer"
-            >
-              <Sparkles size={12} className="text-neon-blue" />
-              {query}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative">
-          <textarea
+      {/* Input */}
+      <div className="p-3 border-t border-slate-700/50 bg-slate-900/80">
+        <form 
+          onSubmit={(e) => { e.preventDefault(); handleSend(); }}
+          className="relative flex items-center"
+        >
+          <Terminal className="absolute left-3 w-4 h-4 text-slate-500" />
+          <input
+            type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            placeholder="Ask AI Copilot about investigations, cross-reference evidence, or generate summaries..."
-            className="w-full bg-white/5 border border-white/10 rounded-xl py-4 pl-4 pr-32 text-sm focus:outline-none focus:border-neon-blue/50 focus:ring-1 focus:ring-neon-blue/50 transition-all placeholder:text-gray-600 resize-none h-24"
+            placeholder="Command Atopsy AI..."
+            className="w-full bg-slate-950/80 border border-slate-700/50 rounded-lg pl-10 pr-12 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-500/50 font-mono text-sm placeholder-slate-600 transition-colors"
           />
-          <div className="absolute bottom-4 right-4 flex items-center gap-2">
-            <button className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-500">
-              <Paperclip size={18} />
-            </button>
-            <button 
-              onClick={() => handleSend()}
-              disabled={isLoading || !input.trim()}
-              className="bg-neon-blue hover:bg-neon-blue-light disabled:opacity-50 disabled:cursor-not-allowed text-white p-2.5 rounded-lg transition-all"
-            >
-              <Send size={18} />
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 text-[10px] text-gray-600 uppercase tracking-widest font-mono">
-           <ShieldCheck size={12} />
-           All AI analysis is performed in a sandbox environment and validated by forensic signatures.
-        </div>
+          <button
+            type="submit"
+            disabled={!input.trim() || isTyping}
+            className="absolute right-2 p-1.5 rounded-md text-slate-400 hover:text-cyan-400 disabled:opacity-50 transition-colors"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </form>
       </div>
-    </div>
+    </motion.div>
   );
-}
+};

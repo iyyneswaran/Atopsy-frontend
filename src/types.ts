@@ -1,5 +1,5 @@
-export type InvestigationStatus = 'Active' | 'Paused' | 'Closed' | 'Cold Case';
-export type RiskLevel = 'Low' | 'Medium' | 'High' | 'Critical';
+export type InvestigationStatus = "Active" | "Paused" | "Closed" | "Cold Case";
+export type RiskLevel = "Low" | "Medium" | "High" | "Critical";
 
 export interface Case {
   id: string;
@@ -13,11 +13,11 @@ export interface Case {
 
 export interface Insight {
   id: string;
-  type: 'alert' | 'summary' | 'anomaly';
+  type: "alert" | "summary" | "anomaly";
   title: string;
   description: string;
   timestamp: string;
-  severity: 'low' | 'medium' | 'high';
+  severity: "low" | "medium" | "high";
 }
 
 export interface TimelineEvent {
@@ -25,7 +25,7 @@ export interface TimelineEvent {
   time: string;
   type: string;
   description: string;
-  markerType: 'evidence' | 'ai' | 'anomaly';
+  markerType: "evidence" | "ai" | "anomaly";
 }
 
 export interface FileUpload {
@@ -34,5 +34,5 @@ export interface FileUpload {
   type: string;
   size: string;
   progress: number;
-  status: 'uploading' | 'completed' | 'error';
+  status: "uploading" | "completed" | "error";
 }
